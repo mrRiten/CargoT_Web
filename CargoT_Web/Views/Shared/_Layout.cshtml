@@ -1,0 +1,131 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - CargoT_Web</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/CargoT_Web.styles.css" asp-append-version="true" />
+    <style>
+        .manager-page {
+            display: flex;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        .sidebar {
+            width: 240px;
+            background: #112240;
+            padding: 25px 20px;
+            border-right: 2px solid #0d1a30;
+            flex-shrink: 0;
+        }
+
+        .sidebar-title {
+            font-size: 22px;
+            color: #00bfff;
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .menu {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+
+        .menu-item {
+            padding: 12px;
+            margin-bottom: 10px;
+            background: #0d1a30;
+            color: #00bfff;
+            border-radius: 5px;
+            cursor: pointer;
+            text-align: center;
+            transition: all 0.3s ease;
+        }
+
+            .menu-item:hover {
+                background: #1e90ff;
+                color: #fff;
+                transform: translateX(5px);
+            }
+
+            .menu-item.active {
+                background: #00bfff;
+                color: #0a1a2f;
+                font-weight: bold;
+            }
+
+            .menu-item.disabled {
+                opacity: 0.4;
+                cursor: not-allowed;
+            }
+
+        .content {
+            flex: 1;
+            padding: 25px 40px;
+            overflow-y: auto;
+        }
+    </style>
+    @RenderSection("Styles", required: false)
+</head>
+<body>
+    <div class="manager-page">
+        <!-- Левая панель -->
+        @if (User.IsInRole("Manager"))
+        {
+            <div class="sidebar">
+                <h3 class="sidebar-title">Менеджер</h3>
+                <ul class="menu">
+                    <li class="menu-item @(ViewData["ActiveMenu"]?.ToString() == "Orders" ? "active" : "")">
+                        <a href="@Url.Action("Index", "Management")" class="text-decoration-none text-reset">Заказы</a>
+                    </li>
+                    <li class="menu-item @(ViewData["ActiveMenu"]?.ToString() == "Transport" ? "active" : "")">
+                        <a href="@Url.Action("Transport", "Management")" class="text-decoration-none text-reset">Транспорт</a>
+                    </li>
+                    <li class="menu-item @(ViewData["ActiveMenu"]?.ToString() == "Addresses" ? "active" : "")">
+                        <a href="@Url.Action("Addresses", "Management")" class="text-decoration-none text-reset">Адреса</a>
+                    </li>
+                    <li class="menu-item @(ViewData["ActiveMenu"]?.ToString() == "Clients" ? "active" : "")">
+                        <a href="@Url.Action("Clients", "Management")" class="text-decoration-none text-reset">Клиенты</a>
+                    </li>
+                    <li class="menu-item @(ViewData["ActiveMenu"]?.ToString() == "Clients" ? "active" : "")">
+                        <a href="@Url.Action("Logout", "Auth")" class="text-decoration-none text-reset">Выход</a>
+                    </li>
+                </ul>
+            </div>
+        }
+        else if (User.IsInRole("Driver"))
+        {
+            <div class="sidebar">
+                <h3 class="sidebar-title">Водитель</h3>
+                <ul class="menu">
+                    <li class="menu-item @(ViewData["ActiveMenu"]?.ToString() == "MyRoutes" ? "active" : "")">
+                        <a href="@Url.Action("Index", "Driving")" class="text-decoration-none text-reset">Мои маршруты</a>
+                    </li>
+                    <li class="menu-item @(ViewData["ActiveMenu"]?.ToString() == "Profile" ? "active" : "")">
+                        <a href="@Url.Action("Profile", "Driving")" class="text-decoration-none text-reset">Мой профиль</a>
+                    </li>
+                    <li class="menu-item @(ViewData["ActiveMenu"]?.ToString() == "Routes" ? "active" : "")">
+                        <a href="@Url.Action("Routes", "Driving")" class="text-decoration-none text-reset">Взять маршрут</a>
+                    </li>
+                    <li class="menu-item @(ViewData["ActiveMenu"]?.ToString() == "Clients" ? "active" : "")">
+                        <a href="@Url.Action("Logout", "Auth")" class="text-decoration-none text-reset">Выход</a>
+                    </li>
+                </ul>
+            </div>
+        }
+
+        <main class="content">
+            @RenderBody()
+        </main>
+    </div>
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

@@ -1,0 +1,87 @@
+﻿@model DriverProfileViewModel
+@{
+    ViewData["Title"] = "Мой профиль";
+    Layout = "_Layout";
+}
+
+<div class="driver-profile-page">
+
+    <h2 class="section-title">Профиль водителя</h2>
+
+    <div class="profile-wrapper">
+
+        <!-- Левая карточка: Персональные данные -->
+        <div class="profile-card">
+            <h3>Личные данные</h3>
+            <p><b>Имя:</b> @Model.FirstName @Model.LastName</p>
+            <p><b>Email:</b> @Model.Email</p>
+            <p><b>Телефон:</b> @Model.Phone</p>
+        </div>
+
+        <!-- Правая карточка: Уровень -->
+        <div class="profile-card">
+            <h3>Уровень и зарплата</h3>
+            <p><b>Уровень:</b> @Model.LevelName</p>
+            <p><b>Стаж:</b> @Model.ExperienceYears лет</p>
+            <p><b>Текущая зарплата:</b> @Model.CurrentSalary ₽</p>
+        </div>
+    </div>
+
+    <div class="profile-wrapper">
+        <!-- Автомобиль -->
+        <div class="profile-card">
+            <h3>Автомобиль</h3>
+            <p><b>Модель:</b> @Model.VehicleName</p>
+            <p><b>Номер:</b> @Model.PlateNumber</p>
+        </div>
+
+        <!-- Статистика -->
+        <div class="profile-card">
+            <h3>Статистика</h3>
+            <p><b>Всего заказов:</b> @Model.TotalOrders</p>
+            <p><b>Завершено:</b> @Model.CompletedOrders</p>
+            <p><b>Общий пробег:</b> @Model.TotalDistanceKm км</p>
+            <p><b>Заработано:</b> @Model.TotalEarned ₽</p>
+        </div>
+    </div>
+
+</div>
+
+@section Styles {
+    <style>
+        .driver-profile-page {
+            padding: 25px;
+            color: #fff;
+            background: #0a1a2f;
+        }
+
+        .section-title {
+            color: #00bfff;
+            margin-bottom: 20px;
+        }
+
+        .profile-wrapper {
+            display: flex;
+            gap: 20px;
+            margin-bottom: 25px;
+        }
+
+        .profile-card {
+            flex: 1;
+            background: #112240;
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+        }
+
+        .profile-card h3 {
+            color: #00bfff;
+            margin-bottom: 15px;
+        }
+
+        .profile-card p {
+            margin: 6px 0;
+            color: #d6e2f3;
+        }
+    </style>
+}

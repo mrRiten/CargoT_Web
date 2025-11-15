@@ -1,0 +1,431 @@
+﻿@model ManagerTransportViewModel
+@{
+    ViewData["Title"] = "Транспорт";
+    Layout = "_Layout";
+}
+
+<div class="manager-page">
+
+    <!-- Основная область -->
+    <div class="content">
+        <h2 class="section-title">Транспорт</h2>
+
+        <div class="transport-wrapper">
+            <!-- Список транспорта -->
+            <div class="filters">
+                <h4>Типы транспорта</h4>
+                <ul class="transport-types">
+                    <li class="@(Model.FilterTypeId == null ? "active-type" : "")">
+                        <a href="?typeId=">Все</a>
+                    </li>
+
+                    @foreach (var type in Model.VehicleTypes)
+                    {
+                        <li class="@(Model.FilterTypeId == type.Id ? "active-type" : "")">
+                            <a href="?typeId=@type.Id">@type.Name</a>
+                        </li>
+                    }
+                </ul>
+
+
+                <div class="transport-list">
+                    @if (Model.Vehicles != null && Model.Vehicles.Any())
+                    {
+                        @foreach (var v in Model.Vehicles)
+                        {
+                            <div class="vehicle-card" onclick="selectVehicle(@v.Id)">
+                                <h4>@v.Model (@v.PlateNumber)</h4>
+                                <p>Тип: @v.VehicleTypeName</p>
+                                <p>Водитель: @v.AssignedDriverName</p>
+                            </div>
+                        }
+                    }
+                    else
+                    {
+                        <p>Нет транспорта для отображения.</p>
+                    }
+                </div>
+            </div>
+
+            
+
+
+            <!-- Форма создания/редактирования -->
+            <div class="vehicle-form">
+                <h3>Создать / Изменить транспорт</h3>
+
+                <form id="vehicleForm">
+                    <input type="hidden" id="vehicleId" value="" />
+
+                    <div class="form-group">
+                        <label>Модель</label>
+                        <input type="text" id="vehicleModel" placeholder="Введите модель" />
+                    </div>
+
+                    <div class="form-group">
+                        <label>Номер</label>
+                        <input type="text" id="plateNumber" placeholder="Введите номер" />
+                    </div>
+
+                    <div class="form-group">
+                        <label>Тип транспорта</label>
+                        <select id="vehicleTypeSelect">
+                            <option value="">Выберите тип</option>
+                            @foreach (var type in Model.VehicleTypes)
+                            {
+                                <option value="@type.Id">@type.Name</option>
+                            }
+                        </select>
+                    </div>
+
+                    <div class="form-group" style="position:relative;">
+                        <label>Назначить водителя</label>
+                        <input type="hidden" id="driverId" value="" />
+                        <input type="text" id="driverSearch" placeholder="Введите имя водителя" autocomplete="off" />
+                        <div id="driverDropdown" class="autocomplete-dropdown"></div>
+                    </div>
+
+                    <button type="button" class="btn-submit" onclick="saveVehicle()">Сохранить</button>
+                </form>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+@section Styles {
+<style>
+
+    body {
+        background: #0a1a2f;
+        color: #ffffff;
+        font-family: "Segoe UI", sans-serif;
+        margin: 0;
+        padding: 0;
+    }
+
+    .manager-page {
+        display: flex;
+        height: 100vh;
+        overflow: hidden;
+    }
+
+
+    /* ---------- Основной контент ---------- */
+    .content {
+        flex: 1;
+        padding: 25px 40px;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+    }
+
+    .section-title {
+        font-size: 28px;
+        margin-bottom: 20px;
+        color: #00bfff;
+    }
+
+    /* ---------- Горизонтальный список типов ---------- */
+    .filters {
+        margin-bottom: 20px;
+    }
+
+    .filters ul {
+        display: flex;
+        gap: 15px;
+        list-style: none;
+        padding: 0;
+    }
+
+    .filters li {
+        padding: 8px 16px;
+        border: 1px solid #00bfff;
+        border-radius: 20px;
+        cursor: pointer;
+        transition: 0.2s;
+        color: #00bfff;
+        background: #0f1c33;
+    }
+
+    .filters li:hover {
+        background: #00bfff;
+        color: #0a1a2f;
+    }
+
+    /* ---------- Grid: транспорт + форма ---------- */
+    .transport-wrapper {
+        flex: 1;
+        display: grid;
+        grid-template-columns: 2fr 1fr;
+        gap: 25px;
+        overflow: hidden;
+    }
+
+    /* ---------- Список транспорта (левая колонка) ---------- */
+    .transport-list {
+        overflow-y: auto;
+        padding-right: 10px;
+
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+        grid-auto-rows: auto;
+        gap: 20px;
+    }
+
+    /* ---------- Карточка транспорта ---------- */
+    .vehicle-card {
+        background: #0f1c33;
+        padding: 18px;
+        border-radius: 10px;
+        border-left: 4px solid #00bfff;
+        display: flex;
+        flex-direction: column;
+        min-height: 150px;
+        transition: .25s;
+    }
+
+    .vehicle-card:hover {
+        transform: translateY(-4px);
+        background: #152949;
+        box-shadow: 0 6px 16px rgba(0,0,0,.35);
+    }
+
+    .vehicle-card h4 {
+        margin-bottom: 10px;
+        font-size: 20px;
+        color: #00bfff;
+    }
+
+    .vehicle-card p {
+        margin: 4px 0;
+        color: #c7d4e5;
+    }
+
+    .btn-small {
+        margin-top: auto;
+        padding: 8px 12px;
+        width: 110px;
+        background: #00bfff;
+        color: #0a1a2f;
+        font-weight: bold;
+        border: none;
+        border-radius: 6px;
+        cursor: pointer;
+        transition: .2s;
+    }
+
+    .btn-small:hover {
+        background: #1e90ff;
+    }
+
+    /* ---------- Правая форма ---------- */
+
+        .vehicle-form {
+            background: #112240;
+            padding: 22px;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.30);
+        }
+
+            .vehicle-form h3 {
+                color: #00bfff;
+                margin-bottom: 18px;
+                font-size: 20px;
+            }
+
+            /* Группа: label сверху */
+            .vehicle-form .form-group {
+                display: flex;
+                flex-direction: column;
+                margin-bottom: 18px;
+            }
+
+            /* Label */
+            .vehicle-form label {
+                margin-bottom: 6px;
+                color: #00bfff;
+                font-weight: 500;
+            }
+
+            /* Все input + select одинаковые */
+            .vehicle-form input[type="text"],
+            .vehicle-form input[type="number"],
+            .vehicle-form input[type="date"],
+            .vehicle-form select {
+                padding: 10px;
+                border-radius: 6px;
+                border: 1px solid #00bfff;
+                background-color: #0a1a2f;
+                color: #ffffff;
+                transition: 0.2s;
+            }
+
+                /* Hover/focus */
+                .vehicle-form input:focus,
+                .vehicle-form select:focus {
+                    outline: none;
+                    border-color: #1e90ff;
+                    box-shadow: 0 0 6px #1e90ff;
+                }
+
+            /* Автокомплит */
+            .vehicle-form .autocomplete-dropdown {
+                position: absolute;
+                background: #112240;
+                border: 1px solid #00bfff;
+                border-radius: 6px;
+                max-height: 160px;
+                overflow-y: auto;
+                width: 100%;
+                z-index: 1000;
+            }
+
+            .vehicle-form .autocomplete-item {
+                padding: 8px 12px;
+                cursor: pointer;
+                color: #fff;
+            }
+
+                .vehicle-form .autocomplete-item:hover {
+                    background: #00bfff;
+                    color: #0a1a2f;
+                }
+
+            /* ----- КНОПКА "Сохранить" ----- */
+            .vehicle-form .btn-submit {
+                width: 100%;
+                padding: 12px;
+                background: #00bfff;
+                color: #0a1a2f;
+                border: none;
+                border-radius: 6px;
+                cursor: pointer;
+                font-weight: bold;
+                font-size: 15px;
+                transition: 0.25s;
+            }
+
+                .vehicle-form .btn-submit:hover {
+                    background: #1e90ff;
+                }
+
+
+
+
+
+
+        .transport-types li a {
+            text-decoration: none;
+            color: inherit;
+        }
+
+        .transport-types li {
+            padding: 8px 16px;
+            border: 1px solid #00bfff;
+            border-radius: 20px;
+            cursor: pointer;
+            transition: 0.2s;
+            color: #00bfff;
+            background: #0f1c33;
+        }
+
+            .transport-types li:hover {
+                background: #00bfff;
+                color: #0a1a2f;
+            }
+
+            .transport-types li.active-type {
+                background: #00bfff;
+                color: #0a1a2f;
+                font-weight: bold;
+                border-color: #1e90ff;
+            }
+
+
+</style>
+}
+
+
+
+@section Scripts {
+    <script>
+        let selectedDriverId = null;
+
+        async function fetchDrivers(query = "") {
+            const res = await fetch(`/Management/GetDrivers?q=${encodeURIComponent(query)}`);
+            return await res.json();
+        }
+
+        function setupAutocomplete(inputId, dropdownId, fetchFunc, saveCallback) {
+            const input = document.getElementById(inputId);
+            const dropdown = document.getElementById(dropdownId);
+
+            async function showDropdown(value = "") {
+                const items = await fetchFunc(value);
+                dropdown.innerHTML = "";
+                items.forEach(item => {
+                    const div = document.createElement("div");
+                    div.textContent = item.name;
+                    div.dataset.id = item.id;
+                    div.classList.add("autocomplete-item");
+                    div.addEventListener("click", () => {
+                        input.value = item.name;
+                        dropdown.style.display = "none";
+                        saveCallback(item.id);
+                    });
+                    dropdown.appendChild(div);
+                });
+                dropdown.style.display = items.length ? "block" : "none";
+            }
+
+            input.addEventListener("focus", () => showDropdown());
+            input.addEventListener("click", () => showDropdown());
+            input.addEventListener("input", () => showDropdown(input.value));
+
+            document.addEventListener("click", (e) => {
+                if (!dropdown.contains(e.target) && e.target !== input) {
+                    dropdown.style.display = "none";
+                }
+            });
+        }
+
+        setupAutocomplete("driverSearch", "driverDropdown", fetchDrivers, (id) => selectedDriverId = id);
+
+        function selectVehicle(id) {
+            fetch(`/Management/GetVehicleById?id=${id}`)
+                .then(res => res.json())
+                .then(v => {
+                    document.getElementById("vehicleId").value = v.id;
+                    document.getElementById("vehicleModel").value = v.model;
+                    document.getElementById("plateNumber").value = v.plateNumber;
+                    document.getElementById("vehicleTypeSelect").value = v.vehicleTypeId || "";
+                    document.getElementById("driverSearch").value = v.driverName || "";
+                    selectedDriverId = v.driverId || null;
+                });
+        }
+
+        async function saveVehicle() {
+            const dto = {
+                Id: parseInt(document.getElementById("vehicleId").value) || null,
+                Model: document.getElementById("vehicleModel").value,
+                PlateNumber: document.getElementById("plateNumber").value,
+                VehicleTypeId: parseInt(document.getElementById("vehicleTypeSelect").value) || null,
+                AssignedDriverId: selectedDriverId
+            };
+
+            const res = await fetch("/Management/SaveVehicle", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(dto)
+            });
+
+            if (res.ok) {
+                alert("Транспорт сохранён");
+                location.reload();
+            } else {
+                alert("Ошибка при сохранении");
+            }
+        }
+    </script>
+}

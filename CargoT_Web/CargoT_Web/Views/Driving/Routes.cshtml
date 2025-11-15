@@ -1,0 +1,130 @@
+﻿@model List<AvailableRouteViewModel>
+@{
+    ViewData["Title"] = "Доступные маршруты";
+    Layout = "_Layout";
+}
+
+<div class="driver-page">
+
+    <h2 class="section-title">Доступные маршруты</h2>
+
+    <div class="routes-list">
+        @foreach (var r in Model)
+        {
+            var blocked = !(r.CanFitWeight && r.CanFitVolume);
+            var className = blocked ? "order-card blocked" : "order-card";
+
+            <div class="@className">
+                <h4>@r.Title</h4>
+                <p><b>Клиент:</b> @r.ClientName</p>
+                <p><b>Адрес:</b> @r.Address</p>
+                <p><b>Требуемый транспорт:</b> @r.VehicleTypeName</p>
+
+                <p>
+                    <b>Вес:</b> @r.Weight кг
+                    @if (!r.CanFitWeight)
+                    {
+                        <span style="color:#ff6b6b;">(превышает возможности ТС)</span>
+                    }
+                </p>
+
+                <p>
+                    <b>Объём:</b> @r.Volume м³
+                    @if (!r.CanFitVolume)
+                    {
+                        <span style="color:#ff6b6b;">(превышает возможности ТС)</span>
+                    }
+                </p>
+
+                <div class="btn-row">
+                    <a href="@Url.Action("Index", "Order", new { id = r.Id })" class="btn-link">Подробнее</a>
+
+                    @if (blocked)
+                    {
+                        <button disabled class="btn-disabled">Недоступно</button>
+                    }
+                    else
+                    {
+                        <button onclick="takeRoute(@r.Id)" class="btn-take">Взять маршрут</button>
+                    }
+                </div>
+            </div>
+        }
+    </div>
+
+</div>
+
+@section Styles {
+    <style>
+        .driver-page {
+            padding: 20px;
+            color: #fff;
+        }
+
+        .routes-list {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .order-card {
+            background: #112240;
+            padding: 18px;
+            border-radius: 10px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+        }
+
+        .order-card.blocked {
+            border-left: 4px solid #ff4d4d;
+            opacity: 0.75;
+        }
+
+        .btn-row {
+            display:flex;
+            justify-content:space-between;
+            margin-top:10px;
+        }
+
+        .btn-take {
+            background: #00bfff;
+            border: none;
+            padding: 8px 14px;
+            border-radius: 6px;
+            cursor:pointer;
+            font-weight:bold;
+            color:#0a1a2f;
+        }
+
+        .btn-disabled {
+            background: #555;
+            padding: 8px 14px;
+            border-radius: 6px;
+            color:#aaa;
+            border:none;
+        }
+
+        .btn-link {
+            color: #00bfff;
+            text-decoration: underline;
+        }
+    </style>
+}
+
+@section Scripts {
+    <script>
+        async function takeRoute(id) {
+            const res = await fetch("/Driving/TakeRoute", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ orderId: id })
+            });
+
+            if (res.ok) {
+                alert("Маршрут добавлен в ваш план");
+                location.reload();
+            } else {
+                alert("Ошибка");
+            }
+        }
+    </script>
+}

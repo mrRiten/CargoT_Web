@@ -1,0 +1,269 @@
+﻿@model ManagerAddressViewModel
+@{
+    ViewData["Title"] = "Адреса";
+    Layout = "_Layout";
+}
+
+<div class="manager-page">
+    <!-- Основная область -->
+    <div class="content">
+        <h2 class="section-title">Адреса</h2>
+
+        <div class="address-container">
+            <!-- Карта -->
+            <div class="map-container">
+                <div id="map"></div>
+            </div>
+
+            <!-- Форма создания/редактирования -->
+            <div class="address-form">
+                <h3>Создать / Изменить адрес</h3>
+
+                <form id="addressForm">
+                    <input type="hidden" id="addressId" value="" />
+
+                    <div class="form-group">
+                        <label>Страна</label>
+                        <input type="text" id="country" placeholder="Введите страну" />
+                    </div>
+
+                    <div class="form-group">
+                        <label>Регион</label>
+                        <input type="text" id="region" placeholder="Введите регион" />
+                    </div>
+
+                    <div class="form-group">
+                        <label>Город</label>
+                        <input type="text" id="city" placeholder="Введите город" />
+                    </div>
+
+                    <div class="form-group">
+                        <label>Улица</label>
+                        <input type="text" id="street" placeholder="Введите улицу" />
+                    </div>
+
+                    <div class="form-group">
+                        <label>Почтовый код</label>
+                        <input type="text" id="postalCode" placeholder="Введите индекс" />
+                    </div>
+
+                    <div class="form-group">
+                        <label>Выберите на карте</label>
+                        <input type="hidden" id="latitude" />
+                        <input type="hidden" id="longitude" />
+                    </div>
+
+                    <button type="button" class="btn-submit" onclick="saveAddress()">Сохранить</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Styles {
+    <style>
+        body {
+            background: #0a1a2f;
+            color: #fff;
+            font-family: "Segoe UI", sans-serif;
+            margin: 0;
+            padding: 0;
+        }
+
+        .manager-page {
+            display: flex;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        
+        /* Контент */
+        .content {
+            flex: 1;
+            padding: 25px 40px;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .section-title {
+            font-size: 28px;
+            margin-bottom: 20px;
+            color: #00bfff;
+        }
+
+        /* Контейнер карты и формы */
+        .address-container {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 25px;
+            height: calc(100% - 70px);
+        }
+
+        /* Карта */
+        .map-container {
+            background: #112240;
+            border-radius: 10px;
+            border: 3px solid #112240;
+            overflow: hidden;
+        }
+
+        #map {
+            width: 100%;
+            height: 100%;
+        }
+
+        /* Форма */
+        .address-form {
+            background: #112240;
+            padding: 22px;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.30);
+            display: flex;
+            flex-direction: column;
+        }
+
+            .address-form h3 {
+                color: #00bfff;
+                margin-bottom: 18px;
+                font-size: 20px;
+            }
+
+            .address-form .form-group {
+                display: flex;
+                flex-direction: column;
+                margin-bottom: 16px;
+            }
+
+            .address-form label {
+                margin-bottom: 6px;
+                color: #00bfff;
+                font-weight: 500;
+            }
+
+            .address-form input {
+                padding: 10px;
+                border-radius: 6px;
+                border: 1px solid #00bfff;
+                background-color: #0a1a2f;
+                color: #ffffff;
+                transition: 0.2s;
+            }
+
+                .address-form input:focus {
+                    outline: none;
+                    border-color: #1e90ff;
+                    box-shadow: 0 0 6px #1e90ff;
+                }
+
+        .btn-submit {
+            width: 100%;
+            padding: 12px;
+            background: #00bfff;
+            color: #0a1a2f;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 15px;
+            transition: 0.25s;
+        }
+
+            .btn-submit:hover {
+                background: #1e90ff;
+            }
+    </style>
+}
+
+@section Scripts {
+    <script src="https://api-maps.yandex.ru/2.1/?apikey=f4ae4b57-7081-4d6b-9d78-86c8de25269e&lang=ru_RU"></script>
+    <script>
+        let map;
+        let placemarks = [];
+        let selectedLat = null;
+        let selectedLng = null;
+
+        ymaps.ready(init);
+
+        function init() {
+            map = new ymaps.Map("map", {
+                center: [55.75, 37.61],
+                zoom: 5,
+                controls: ['zoomControl', 'fullscreenControl']
+            });
+
+            // Загружаем все адреса
+            fetch('/Management/GetAddressesFull')
+                .then(r => r.json())
+                .then(addresses => {
+                    addresses.forEach(a => {
+                        if (a.latitude && a.longitude) {
+                            const placemark = new ymaps.Placemark([a.latitude, a.longitude], {
+                                balloonContent: `${a.city}, ${a.street}`
+                            }, { preset: "islands#blueDotIcon" });
+                            placemark.events.add('click', () => selectAddress(a));
+                            map.geoObjects.add(placemark);
+                            placemarks.push(placemark);
+                        }
+                    });
+                });
+
+            // Выбор координат на карте
+            map.events.add('click', function (e) {
+                const coords = e.get('coords');
+                selectedLat = coords[0];
+                selectedLng = coords[1];
+
+                document.getElementById('latitude').value = selectedLat;
+                document.getElementById('longitude').value = selectedLng;
+
+                // Убираем старую отметку
+                placemarks.forEach(pm => map.geoObjects.remove(pm));
+                placemarks = [];
+
+                const newPlacemark = new ymaps.Placemark([selectedLat, selectedLng], {}, { preset: "islands#redDotIcon" });
+                map.geoObjects.add(newPlacemark);
+            });
+        }
+
+        function selectAddress(a) {
+            document.getElementById('addressId').value = a.id;
+            document.getElementById('country').value = a.country;
+            document.getElementById('region').value = a.region;
+            document.getElementById('city').value = a.city;
+            document.getElementById('street').value = a.street;
+            document.getElementById('postalCode').value = a.postalCode;
+            document.getElementById('latitude').value = a.latitude;
+            document.getElementById('longitude').value = a.longitude;
+
+            selectedLat = a.latitude;
+            selectedLng = a.longitude;
+        }
+
+        async function saveAddress() {
+            const dto = {
+                Id: parseInt(document.getElementById('addressId').value) || 0,
+                Country: document.getElementById('country').value,
+                Region: document.getElementById('region').value,
+                City: document.getElementById('city').value,
+                Street: document.getElementById('street').value,
+                PostalCode: document.getElementById('postalCode').value,
+                Latitude: parseFloat(document.getElementById('latitude').value),
+                Longitude: parseFloat(document.getElementById('longitude').value)
+            };
+
+            const res = await fetch('/Management/SaveAddress', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(dto)
+            });
+
+            if (res.ok) {
+                alert('Адрес сохранён');
+                location.reload();
+            } else {
+                alert('Ошибка при сохранении');
+            }
+        }
+    </script>
+}

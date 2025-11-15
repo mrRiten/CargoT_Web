@@ -1,0 +1,528 @@
+﻿@using CargoT_Web.Domain.Models
+@model ManagerOrdersViewModel
+
+@{
+    ViewData["Title"] = "Панель менеджера";
+    Layout = "_Layout";
+}
+
+<div class="manager-page">
+
+    <!-- Основная область -->
+    <div class="content">
+
+        <h2 class="section-title">Заказы</h2>
+
+        <div class="filters">
+            <form method="get" asp-controller="Management" asp-action="Index" class="filter-bar">
+                <select name="status">
+                    <option value="">Все статусы</option>
+
+                    @foreach (OrderStatus s in Enum.GetValues(typeof(OrderStatus)))
+                    {
+                        var selected = Model.FilterStatus == s ? "selected" : "";
+                        <option value="@s" selected="@selected">@s</option>
+                    }
+                </select>
+
+                <input type="date" name="date" value="@(Model.FilterDate?.ToString("yyyy-MM-dd"))" />
+
+                <button type="submit" class="btn-small">Фильтр</button>
+            </form>
+        </div>
+
+        <div class="orders-wrapper">
+            <!-- Список заказов -->
+            <div class="orders-list">
+                @foreach (var order in Model.Orders)
+                {
+                    <div class="order-card">
+                        <h4>@order.OrderNumber</h4>
+                        <p><b>Клиент:</b> @order.Client?.CompanyName, @order.Client?.FullName</p>
+
+                        <div style="display:flex;justify-content:space-between;align-items:center;">
+                            <p><b>Статус:</b> @order.Status</p>
+
+                            <select class="status-select" onchange="changeStatus(@order.Id, this.value)">
+                                <option value="Created" selected="@(order.Status == OrderStatus.Created ? "selected" : null)">Created</option>
+                                <option value="Scheduled" selected="@(order.Status == OrderStatus.Scheduled ? "selected" : null)">Scheduled</option>
+                                <option value="Cancelled" selected="@(order.Status == OrderStatus.Cancelled ? "selected" : null)">Cancelled</option>
+                            </select>
+
+                        </div>
+
+                        <div style="display:flex; justify-content:space-between; margin-top:10px;">
+                            <button class="btn-small" onclick="selectOrder(@order.Id)">Выбрать</button>
+
+                            <a class="btn-small" href="/Order/Index?id=@order.Id" style="text-decoration:none; text-align:center;">
+                                Подробнее
+                            </a>
+                        </div>
+
+                    </div>
+
+                }
+
+                <div class="pagination">
+                    <button class="pg-btn" onclick="changePage(@(Model.CurrentPage - 1))" @(Model.CurrentPage == 1 ? "disabled" : "")>«</button>
+
+                    @for (int i = 1; i <= Model.TotalPages; i++)
+                    {
+                        <button class="pg-btn @(i == Model.CurrentPage ? "active" : "")" onclick="changePage(@i)">@i</button>
+                    }
+
+                    <button class="pg-btn" onclick="changePage(@(Model.CurrentPage + 1))" @(Model.CurrentPage == Model.TotalPages ? "disabled" : "")>»</button>
+                </div>
+
+            </div>
+
+            <!-- Панель создания/редактирования -->
+            <div class="order-form">
+                <h3>Создать / Изменить заказ</h3>
+
+                <form asp-action="SaveOrder" asp-controller="Management" method="post">
+                    <input type="hidden" name="Id" value="@Model.SelectedOrder?.Id" />
+                    <input type="hidden" name="OrderNumber" id="orderNumber" value="@Model.SelectedOrder?.OrderNumber" />
+
+
+                    <div class="form-group" style="position: relative;">
+                        <label>Клиент</label>
+                        <input type="hidden" name="ClientId" id="clientId" value="@Model.SelectedOrder?.ClientId" />
+                        <input id="clientSearch" type="text" placeholder="Введите клиента" value="@Model.SelectedOrder?.Client?.CompanyName" autocomplete="off">
+                        <div id="clientDropdown" class="autocomplete-dropdown"></div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Вес (кг)</label>
+                        <input type="number" name="WeightKg" placeholder="Вес" value="@Model.SelectedOrder?.WeightKg" />
+                    </div>
+
+                    <div class="form-group">
+                        <label>Объём (м³)</label>
+                        <input type="number" name="VolumeM3" placeholder="Объём" value="@Model.SelectedOrder?.VolumeM3" />
+                    </div>
+
+                    <div class="form-group" style="position: relative;">
+                        <label>Стартовый адрес</label>
+                        <input id="startSearch" type="text" placeholder="Поиск города или улицы"
+                               value="@(Model.SelectedOrder != null && Model.SelectedOrder.StartPoint != null
+                                               ? $"{Model.SelectedOrder.StartPoint.City}, {Model.SelectedOrder.StartPoint.Street}"
+                                               : "")" autocomplete="off">
+                        <div id="startDropdown" class="autocomplete-dropdown"></div>
+                    </div>
+
+                    <div class="form-group" style="position: relative;">
+                        <label>Конечный адрес</label>
+                        <input id="endSearch" type="text" placeholder="Поиск города или улицы"
+                               value="@(Model.SelectedOrder != null && Model.SelectedOrder.EndPoint != null
+                                               ? $"{Model.SelectedOrder.EndPoint.City}, {Model.SelectedOrder.EndPoint.Street}"
+                                               : "")" autocomplete="off">
+                        <div id="endDropdown" class="autocomplete-dropdown"></div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Цена</label>
+                        <input type="text" name="Price" id="priceInput" placeholder="0 ₽" value="@Model.SelectedOrder?.Price" readonly>
+                    </div>
+
+                    <button type="submit" class="btn-submit">Сохранить</button>
+                </form>
+            </div>
+
+        </div>
+
+    </div>
+</div>
+
+@section Styles {
+    <style>
+        body {
+            background: #0a1a2f;
+            color: #fff;
+            font-family: "Segoe UI", sans-serif;
+        }
+
+        .manager-page {
+            display: flex;
+            height: calc(100vh - 50px);
+        }
+
+        /* Контент */
+        .content {
+            flex: 1;
+            padding: 25px;
+        }
+
+        .section-title {
+            margin-bottom: 20px;
+            color: #00bfff;
+        }
+
+        /* Основная область */
+        .orders-wrapper {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 20px;
+        }
+
+        /* Карточки заказов */
+        .orders-list {
+            height: 80vh;
+            overflow-y: auto;
+            padding-right: 10px;
+        }
+
+        .order-card {
+            background: #112240;
+            padding: 15px;
+            margin-bottom: 15px;
+            border-radius: 8px;
+            border-left: 4px solid #00bfff;
+        }
+
+        .btn-small {
+            margin-top: 10px;
+            padding: 7px 12px;
+            background: #00bfff;
+            color: #0a1a2f;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        .pagination {
+            display: flex;
+            gap: 5px;
+            margin-top: 15px;
+        }
+
+        .pg-btn {
+            padding: 8px 12px;
+            background: #112240;
+            color: #00bfff;
+            border: 1px solid #00bfff;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+
+        .pg-btn.active,
+        .pg-btn:hover {
+            background: #00bfff;
+            color: #0a1a2f;
+        }
+
+        /* Форма заказа */
+        .order-form {
+            background: #112240;
+            padding: 20px;
+            border-radius: 10px;
+        }
+
+        .order-form h3 {
+            color: #00bfff;
+            margin-bottom: 15px;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            margin-bottom: 15px;
+        }
+
+        input {
+            padding: 10px;
+            border-radius: 5px;
+            border: 1px solid #00bfff;
+            background-color: #0a1a2f;
+            color: #fff;
+        }
+
+        .btn-submit {
+            width: 100%;
+            padding: 12px;
+            background: #00bfff;
+            color: #0a1a2f;
+            border: none;
+            border-radius: 5px;
+            font-weight: bold;
+            margin-bottom: 10px;
+            cursor: pointer;
+        }
+
+        .btn-delete {
+            width: 100%;
+            padding: 12px;
+            background: #ff4d4d;
+            color: #0a1a2f;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        /* Селект как всплывающий список */
+        .autocomplete-dropdown {
+            position: absolute;
+            top: 100%;
+            left: 0;
+            width: 100%;
+            max-height: 150px;
+            overflow-y: auto;
+            background: #112240;
+            border: 1px solid #00bfff;
+            border-radius: 5px;
+            z-index: 9999;
+            display: none;
+            color: #fff;
+        }
+
+        .autocomplete-item {
+            padding: 8px 10px;
+            cursor: pointer;
+        }
+
+            .autocomplete-item:hover {
+                background: #00bfff;
+                color: #0a1a2f;
+            }
+
+
+        .filters {
+            margin-bottom: 20px;
+        }
+
+        .filter-bar {
+            display: flex;
+            gap: 10px;
+        }
+
+            .filter-bar select, .filter-bar input {
+                padding: 8px;
+                border-radius: 5px;
+                background: #0a1a2f;
+                color: #00bfff;
+                border: 1px solid #00bfff;
+            }
+
+        .status-select {
+            background: #112240;
+            color: #00bfff;
+            border: 1px solid #00bfff;
+            border-radius: 5px;
+            padding: 5px;
+        }
+
+    </style>
+}
+@section Scripts {
+    <script>
+
+                // НАСТРОЙКИ
+        let selectedClientId = null;
+        let selectedStartAddressId = null;
+        let selectedEndAddressId = null;
+
+        // Загрузка клиентов
+        async function fetchClients(query = "") {
+            const res = await fetch(`/Management/GetClients?q=${encodeURIComponent(query)}`);
+            return await res.json();
+        }
+
+        // Загрузка адресов
+        async function fetchAddresses(query = "") {
+            const res = await fetch(`/Management/GetAddresses?q=${encodeURIComponent(query)}`);
+            return await res.json();
+        }
+
+        // Пересчёт цены через сервер
+        async function updatePrice() {
+            if (!selectedClientId || !selectedStartAddressId || !selectedEndAddressId) {
+                document.getElementById("priceInput").value = "0 ₽";
+                return;
+            }
+
+            const weightKg = parseFloat(document.querySelector('input[name="WeightKg"]').value) || 0;
+            const volumeM3 = parseFloat(document.querySelector('input[name="VolumeM3"]').value) || 0;
+
+            const res = await fetch("/Management/CalculateOrderPrice", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    ClientId: selectedClientId,
+                    StartPointId: selectedStartAddressId,
+                    EndPointId: selectedEndAddressId,
+                    WeightKg: weightKg,
+                    VolumeM3: volumeM3
+                })
+            });
+
+            if (!res.ok) {
+                console.error(await res.text());
+                return;
+            }
+
+            const data = await res.json();
+            document.getElementById("priceInput").value = Math.round(data.price) + " ₽";
+        }
+
+        // Автокомплет с кликом и вводом
+        function setupAutocomplete(inputId, dropdownId, fetchFunc, saveCallback) {
+            const input = document.getElementById(inputId);
+            const dropdown = document.getElementById(dropdownId);
+
+            async function showDropdown(value = "") {
+                const items = await fetchFunc(value);
+                dropdown.innerHTML = "";
+                items.forEach(item => {
+                    const div = document.createElement("div");
+                    div.textContent = item.name;
+                    div.dataset.id = item.id;
+                    div.classList.add("autocomplete-item");
+                    div.addEventListener("click", () => {
+                        input.value = item.name;
+                        dropdown.style.display = "none";
+                        saveCallback(item.id);
+                        updatePrice();
+                    });
+                    dropdown.appendChild(div);
+                });
+                dropdown.style.display = items.length ? "block" : "none";
+            }
+
+            // Показываем список при фокусе или клике
+            input.addEventListener("focus", () => showDropdown());
+            input.addEventListener("click", () => showDropdown());
+
+            // Фильтруем при вводе
+            input.addEventListener("input", () => showDropdown(input.value));
+
+            // Закрытие при клике вне
+            document.addEventListener("click", (e) => {
+                if (!dropdown.contains(e.target) && e.target !== input) {
+                    dropdown.style.display = "none";
+                }
+            });
+        }
+
+        // Инициализация автокомплетов
+        setupAutocomplete("clientSearch", "clientDropdown", fetchClients, (id) => selectedClientId = id);
+        setupAutocomplete("startSearch", "startDropdown", fetchAddresses, (id) => selectedStartAddressId = id);
+        setupAutocomplete("endSearch", "endDropdown", fetchAddresses, (id) => selectedEndAddressId = id);
+
+        // Пересчёт цены при изменении веса/объёма
+        document.querySelector('input[name="WeightKg"]').addEventListener("input", updatePrice);
+        document.querySelector('input[name="VolumeM3"]').addEventListener("input", updatePrice);
+
+        // Сохранение заказа
+        document.querySelector(".btn-submit").addEventListener("click", async (e) => {
+            e.preventDefault();
+
+            const orderId = parseInt(document.querySelector('input[name="Id"]').value) || null;
+            const weightKg = parseFloat(document.querySelector('input[name="WeightKg"]').value) || 0;
+            const volumeM3 = parseFloat(document.querySelector('input[name="VolumeM3"]').value) || 0;
+            const priceStr = document.getElementById("priceInput").value.replace(" ₽", "");
+            const price = parseFloat(priceStr) || 0;
+
+            if (!selectedClientId || !selectedStartAddressId || !selectedEndAddressId) {
+                alert("Выберите клиента и адреса");
+                return;
+            }
+
+            const dto = {
+                OrderNumber: document.getElementById("orderNumber").value,
+                Id: orderId,
+                ClientId: selectedClientId,
+                StartPointId: selectedStartAddressId,
+                EndPointId: selectedEndAddressId,
+                WeightKg: weightKg,
+                VolumeM3: volumeM3,
+                Price: price
+            };
+
+            try {
+                const res = await fetch("/Management/SaveOrder", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(dto)
+                });
+
+                if (!res.ok) {
+                    const text = await res.text();
+                    alert("Ошибка: " + text);
+                    return;
+                }
+
+                const data = await res.json();
+                alert("Заказ сохранён: " + data.orderNumber);
+                // Можно добавить обновление списка заказов без перезагрузки
+            } catch (err) {
+                console.error(err);
+                alert("Ошибка при сохранении заказа");
+            }
+        });
+
+        // Выбор заказа из списка
+        function selectOrder(id) {
+            fetch(`/Management/GetOrderById?id=${id}`)
+                .then(res => res.json())
+                .then(order => {
+                    // Скрытые поля
+                    document.querySelector('input[name="Id"]').value = order.id;
+                    document.getElementById("orderNumber").value = order.orderNumber;
+
+
+                    // Автокомплеты
+                    const clientInput = document.getElementById("clientSearch");
+                    clientInput.value = order.clientName;
+                    selectedClientId = order.clientId;
+
+                    const startInput = document.getElementById("startSearch");
+                    startInput.value = order.startPointName;
+                    selectedStartAddressId = order.startPointId;
+
+                    const endInput = document.getElementById("endSearch");
+                    endInput.value = order.endPointName;
+                    selectedEndAddressId = order.endPointId;
+
+                    // Остальные поля
+                    document.querySelector('input[name="WeightKg"]').value = order.weightKg;
+                    document.querySelector('input[name="VolumeM3"]').value = order.volumeM3;
+
+                    // Пересчёт цены
+                    updatePrice();
+                })
+                .catch(err => console.error(err));
+        }
+
+        async function changePage(page) {
+            const res = await fetch(`/Management/Index?page=${page}`);
+            if (!res.ok) return;
+            const html = await res.text();
+            // Заменяем содержимое списка заказов
+            const parser = new DOMParser();
+            const doc = parser.parseFromString(html, 'text/html');
+            const ordersList = doc.querySelector('.orders-list');
+            document.querySelector('.orders-list').innerHTML = ordersList.innerHTML;
+
+            // Можно обновить пагинацию аналогично
+        }
+
+        async function changeStatus(id, newStatus) {
+            const res = await fetch("/Management/ChangeStatus", {
+                method: "POST",
+                headers: { "Content-Type": "application/x-www-form-urlencoded" },
+                body: `id=${id}&status=${newStatus}`
+            });
+
+            if (!res.ok) {
+                alert("Ошибка смены статуса");
+                return;
+            }
+
+            const data = await res.json();
+            console.log("Статус обновлён:", data.status);
+        }
+
+    </script>
+}

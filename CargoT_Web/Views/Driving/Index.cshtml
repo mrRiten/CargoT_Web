@@ -1,0 +1,203 @@
+﻿@model DriverOrdersViewModel
+@{
+    ViewData["Title"] = "Мои маршруты";
+    Layout = "_Layout";
+}
+
+<div class="driver-page">
+    <div class="content">
+
+        <!-- Текущий маршрут -->
+        <h2 class="section-title">Текущий маршрут</h2>
+
+        @if (Model.CurrentOrder != null)
+        {
+            <div class="order-card current">
+                <h3>@Model.CurrentOrder.Title</h3>
+                <p><b>Клиент:</b> @Model.CurrentOrder.ClientName</p>
+                <p><b>Маршрут:</b> @Model.CurrentOrder.Address</p>
+                <p><b>Статус:</b> @Model.CurrentOrder.Status</p>
+
+                <div class="order-actions">
+                    @if (Model.CurrentOrder.Status != "InTransit")
+                    {
+                        <button class="btn-small" onclick="changeStatus(@Model.CurrentOrder.Id, 4)">В пути</button>
+                    }
+                    @if (Model.CurrentOrder.Status != "Completed")
+                    {
+                        <button class="btn-small" onclick="changeStatus(@Model.CurrentOrder.Id, 5)">Завершён</button>
+                    }
+                    @if (Model.CurrentOrder.Status != "Cancelled")
+                    {
+                        <button class="btn-small" onclick="changeStatus(@Model.CurrentOrder.Id, 6)">Отменён</button>
+                    }
+                </div>
+
+                <a class="btn-link" href="@Url.Action("Index", "Order", new { id = Model.CurrentOrder.Id })">Подробнее</a>
+            </div>
+        }
+        else
+        {
+            <p>Нет текущего маршрута.</p>
+        }
+
+        <!-- Запланированные -->
+        <h2 class="section-title">Запланированные маршруты</h2>
+
+        <div class="orders-list">
+            @foreach (var order in Model.PlannedOrders)
+            {
+                <div class="order-card">
+                    <h4>@order.Title</h4>
+                    <p><b>Клиент:</b> @order.ClientName</p>
+                    <p><b>Маршрут:</b> @order.Address</p>
+                    <p><b>Статус:</b> @order.Status</p>
+
+                    <div class="order-actions">
+                        @if (order.Status != "InTransit")
+                        {
+                            <button class="btn-small" onclick="changeStatus(@order.Id, 4)">В пути</button>
+                        }
+                        @if (order.Status != "Completed")
+                        {
+                            <button class="btn-small" onclick="changeStatus(@order.Id, 5)">Завершён</button>
+                        }
+                        @if (order.Status != "Cancelled")
+                        {
+                            <button class="btn-small" onclick="changeStatus(@order.Id, 6)">Отменён</button>
+                        }
+                    </div>
+
+                    <a class="btn-link" href="@Url.Action("Index", "Order", new { id = order.Id })">Подробнее</a>
+                </div>
+            }
+        </div>
+
+        <!-- Завершённые -->
+        <h2 class="section-title">
+            Завершённые маршруты
+            <button class="btn-toggle" onclick="toggleCompleted()">Показать/Скрыть</button>
+        </h2>
+
+        <div id="completedOrders" class="orders-list" style="display:none;">
+            @foreach (var o in Model.CompletedOrders)
+            {
+                <div class="order-card completed">
+                    <h4>@o.Title</h4>
+                    <p><b>Клиент:</b> @o.ClientName</p>
+                    <p><b>Маршрут:</b> @o.Address</p>
+
+                    <a class="btn-link" href="@Url.Action("Index", "Order", new { id = o.Id })">Подробнее</a>
+                </div>
+            }
+        </div>
+
+    </div>
+</div>
+
+@section Styles {
+    <style>
+        /* Фон задаётся в _Layout через .global-bg */
+
+        .driver-page {
+            display: flex;
+            height: calc(100vh - 50px);
+        }
+
+        .content {
+            flex: 1;
+            padding: 25px;
+        }
+
+        .section-title {
+            color: #00bfff;
+            margin-bottom: 15px;
+        }
+
+        .orders-list {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+
+        .order-card {
+            background: #112240;
+            padding: 18px;
+            border-radius: 10px;
+            border-left: 4px solid #00bfff;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+        }
+
+            .order-card.current {
+                border-left: 4px solid #1e90ff;
+            }
+
+            .order-card.completed {
+                opacity: 0.75;
+            }
+
+        .order-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .btn-small {
+            padding: 7px 12px;
+            background: #00bfff;
+            color: #0a1a2f;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: 0.2s;
+        }
+
+            .btn-small:hover {
+                background: #1e90ff;
+            }
+
+        .btn-link {
+            display: inline-block;
+            margin-top: 12px;
+            color: #00bfff;
+            text-decoration: underline;
+        }
+
+        .btn-toggle {
+            padding: 6px 12px;
+            background: #00bfff;
+            color: #0a1a2f;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+            margin-left: 10px;
+        }
+    </style>
+}
+
+@section Scripts {
+    <script>
+        function toggleCompleted() {
+            const elem = document.getElementById('completedOrders');
+            elem.style.display = elem.style.display === 'none' ? 'block' : 'none';
+        }
+
+        async function changeStatus(orderId, newStatus) {
+            const res = await fetch('/Driving/ChangeOrderStatus', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ orderId, status: newStatus })
+            });
+
+            if (res.ok) {
+                location.reload();
+            }
+            else {
+                alert('Ошибка изменения статуса');
+            }
+        }
+    </script>
+}

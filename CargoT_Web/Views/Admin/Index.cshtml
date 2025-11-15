@@ -1,0 +1,352 @@
+﻿@{
+    ViewData["Title"] = "Админ-панель";
+    Layout = "_Layout";
+}
+
+<div class="admin-page">
+
+    <div class="admin-sidebar">
+        <h3>Таблицы</h3>
+
+        <ul>
+            <li onclick="loadTable('User')">Пользователи</li>
+            <li onclick="loadTable('UserLevel')">Уровни пользователей</li>
+            <li onclick="loadTable('DriverProfile')">Водители</li>
+            <li onclick="loadTable('DriverLevel')">Уровни водителей</li>
+            <li onclick="loadTable('Vehicle')">Транспорт</li>
+            <li onclick="loadTable('VehicleType')">Типы транспорта</li>
+            <li onclick="loadTable('Client')">Клиенты</li>
+            <li onclick="loadTable('DiscountProgram')">Скидки</li>
+            <li onclick="loadTable('Address')">Адреса</li>
+            <li onclick="loadTable('Order')">Заказы</li>
+            <li onclick="loadTable('Payment')">Платежи</li>
+            <li onclick="loadTable('Feedback')">Отзывы</li>
+            <li onclick="loadTable('SystemLog')">Логи</li>
+        </ul>
+    </div>
+
+    <div class="admin-content">
+        <h2 id="tableTitle">Выберите таблицу</h2>
+        <button id="btnAdd" style="display:none;" onclick="newRecord()">Добавить</button>
+
+        <div id="tableContainer"></div>
+    </div>
+
+</div>
+
+<!-- Модалка -->
+<div id="editModal" class="modal">
+    <div class="modal-content">
+        <h3 id="modalTitle"></h3>
+        <form id="editForm"></form>
+
+        <button class="modal-save" onclick="saveEntity()">Сохранить</button>
+        <button class="modal-close" onclick="closeModal()">Закрыть</button>
+    </div>
+</div>
+
+@section Styles {
+    <style>
+
+        body {
+            background: #0a1a2f;
+            color: #fff;
+            font-family: "Segoe UI", sans-serif;
+        }
+
+        .admin-page {
+            display: flex;
+            height: calc(100vh - 50px);
+            background: #0a1a2f;
+            overflow: hidden;
+        }
+
+        /* SIDEBAR */
+        .admin-sidebar {
+            width: 260px;
+            background: #112240;
+            padding: 20px;
+            border-right: 2px solid #0d1a30;
+        }
+
+            .admin-sidebar h3 {
+                color: #00bfff;
+                margin-bottom: 15px;
+            }
+
+            .admin-sidebar ul {
+                list-style: none;
+                padding: 0;
+                margin: 0;
+            }
+
+            .admin-sidebar li {
+                padding: 10px 12px;
+                cursor: pointer;
+                border-radius: 6px;
+                margin-bottom: 5px;
+                color: #c7d3e0;
+                transition: 0.2s;
+            }
+
+                .admin-sidebar li:hover {
+                    background: #0d1a30;
+                    color: #00bfff;
+                }
+
+                .admin-sidebar li.active {
+                    background: #00bfff;
+                    color: #0a1a2f;
+                    font-weight: 600;
+                }
+
+        /* MAIN */
+        .admin-content {
+            flex: 1;
+            padding: 25px;
+            overflow-y: auto;
+        }
+
+        h2#tableTitle {
+            color: #00bfff;
+            margin-bottom: 15px;
+        }
+
+        #btnAdd {
+            background: #00bfff;
+            color: #0a1a2f;
+            border: none;
+            padding: 8px 14px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+            margin-bottom: 10px;
+        }
+
+            #btnAdd:hover {
+                filter: brightness(1.1);
+            }
+
+        /* TABLE */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: #112240;
+            border-radius: 8px;
+            overflow: hidden;
+        }
+
+        thead {
+            background: #0d1a30;
+            position: sticky;
+            top: 0;
+            z-index: 5;
+        }
+
+        th, td {
+            padding: 10px;
+            border-bottom: 1px solid #0d1a30;
+            color: #e0edf9;
+        }
+
+        tr:hover {
+            background: rgba(0, 191, 255, 0.1);
+        }
+
+        td button {
+            background: #00bfff;
+            color: #0a1a2f;
+            border: none;
+            border-radius: 5px;
+            padding: 5px 9px;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+            td button:hover {
+                filter: brightness(1.15);
+            }
+
+        /* MODAL */
+        .modal {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.55);
+            justify-content: center;
+            align-items: center;
+            z-index: 999;
+        }
+
+        .modal-content {
+            background: #112240;
+            padding: 25px;
+            width: 450px;
+            border-radius: 12px;
+            box-shadow: 0 0 15px rgba(0,0,0,0.3);
+        }
+
+            .modal-content h3 {
+                color: #00bfff;
+                margin-bottom: 15px;
+            }
+
+            .modal-content label {
+                margin-bottom: 5px;
+                font-size: 14px;
+                color: #cce8ff;
+                display: block;
+            }
+
+            .modal-content input {
+                width: 100%;
+                padding: 8px;
+                margin-bottom: 12px;
+                background: #0a1a2f;
+                color: #fff;
+                border: 1px solid #00bfff;
+                border-radius: 5px;
+            }
+
+        .modal-save,
+        .modal-close {
+            width: 100%;
+            padding: 10px;
+            border-radius: 6px;
+            border: none;
+            margin-top: 8px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        .modal-save {
+            background: #00bfff;
+            color: #0a1a2f;
+        }
+
+        .modal-close {
+            background: #ff4b4b;
+            color: #fff;
+        }
+
+    </style>
+}
+
+
+
+@section Scripts {
+    <script>
+
+        let currentTable = "";
+        let currentId = 0;
+
+        // ✅ загрузка таблицы
+        async function loadTable(name) {
+            currentTable = name;
+
+            document.getElementById("tableTitle").innerText = "Таблица: " + name;
+            document.getElementById("btnAdd").style.display = "inline-block";
+
+            const res = await fetch(`/Admin/GetTable?table=${name}`);
+            const data = await res.json();
+
+            if (data.length === 0) {
+                document.getElementById("tableContainer").innerHTML = "<p>Нет записей</p>";
+                return;
+            }
+
+            let html = "<table><thead><tr>";
+            const keys = Object.keys(data[0]);
+            keys.forEach(k => html += `<th>${k}</th>`);
+            html += "<th></th><th></th>";
+            html += "</tr></thead><tbody>";
+
+            data.forEach(row => {
+                html += "<tr>";
+                keys.forEach(k => html += `<td>${row[k] ?? ""}</td>`);
+                html += `
+                    <td><button onclick="edit('${name}', ${row.Id})">Edit</button></td>
+                    <td><button onclick="del('${name}', ${row.Id})">Del</button></td>
+                `;
+                html += "</tr>";
+            });
+
+            html += "</tbody></table>";
+
+            document.getElementById("tableContainer").innerHTML = html;
+        }
+
+        // ✅ новая запись
+        function newRecord() {
+            currentId = 0;
+            document.getElementById("modalTitle").innerText = "Добавить запись";
+            document.getElementById("editForm").innerHTML = `<input name="Id" value="0" />`;
+            openModal();
+        }
+
+        // ✅ редактирование
+        async function edit(table, id) {
+            currentTable = table;
+            currentId = id;
+
+            const res = await fetch(`/Admin/GetEntity?table=${table}&id=${id}`);
+            const data = await res.json();
+
+            const form = document.getElementById("editForm");
+            form.innerHTML = "";
+
+            for (const key in data) {
+                form.innerHTML += `<label>${key}</label><input name="${key}" value="${data[key] ?? ""}">`;
+            }
+
+            openModal();
+        }
+
+        // ✅ сохранить
+        async function saveEntity() {
+            const form = document.getElementById("editForm");
+            const inputs = form.querySelectorAll("input");
+
+            let data = {};
+            inputs.forEach(i => data[i.name] = i.value);
+
+            const res = await fetch(`/Admin/SaveEntity?table=${currentTable}`, {
+                method: "POST",
+                headers: { "Content-Type":"application/json" },
+                body: JSON.stringify(data)
+            });
+
+            if (res.ok) {
+                closeModal();
+                loadTable(currentTable);
+            } else alert("Ошибка сохранения");
+        }
+
+        // ✅ удалить
+        async function del(table, id) {
+            if (!confirm("Удалить?")) return;
+
+            const res = await fetch(`/Admin/Delete`, {
+                method:"POST",
+                headers:{"Content-Type":"application/x-www-form-urlencoded"},
+                body:`table=${table}&id=${id}`
+            });
+
+            if (res.ok) loadTable(table);
+            else alert("Ошибка удаления");
+        }
+
+        // Модалка
+        function openModal() { document.getElementById("editModal").style.display = "flex"; }
+        function closeModal() { document.getElementById("editModal").style.display = "none"; }
+
+        document.querySelectorAll(".admin-sidebar li")
+            .forEach(x => x.classList.remove("active"));
+        document.querySelector(`.admin-sidebar li[onclick="loadTable('${name}')"]`)
+            .classList.add("active");
+
+
+    </script>
+}
+
+

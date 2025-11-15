@@ -1,0 +1,165 @@
+﻿@model CargoT_Web.Domain.Entities.Order
+
+@{
+    ViewData["Title"] = "Заказ " + Model.OrderNumber;
+    Layout = "_Layout";
+}
+
+<h2 style="color:#00bfff; margin-bottom:20px;">
+    Заказ @Model.OrderNumber
+</h2>
+
+<div class="order-details">
+
+    <div class="order-info">
+        <h3>Информация по заказу</h3>
+
+        <p><b>Клиент:</b> @Model.Client?.CompanyName (@Model.Client?.FullName)</p>
+        <p><b>Телефон:</b> @Model.Client?.Phone</p>
+        <p><b>Email:</b> @Model.Client?.Email</p>
+
+        <p><b>Вес:</b> @Model.WeightKg кг</p>
+        <p><b>Объём:</b> @Model.VolumeM3 м³</p>
+        <p><b>Цена:</b> @Model.Price ₽</p>
+        <p><b>Итоговая цена:</b> @Model.FinalPrice ₽</p>
+        <p><b>Статус:</b> @Model.Status</p>
+        <p><b>Создан:</b> @Model.CreatedAt.ToLocalTime().ToString("dd.MM.yyyy HH:mm")</p>
+        <p><b>Обновлён:</b> @(Model.UpdatedAt.HasValue? Model.UpdatedAt.Value.ToLocalTime().ToString("dd.MM.yyyy HH:mm") : "-")</p>
+        <p><b>Запланирован:</b> @(Model.ScheduledAt.HasValue? Model.ScheduledAt.Value.ToLocalTime().ToString("dd.MM.yyyy HH:mm") : "-")</p>
+        <p><b>Выполнен:</b> @(Model.CompletedAt.HasValue? Model.CompletedAt.Value.ToLocalTime().ToString("dd.MM.yyyy HH:mm") : "-")</p>
+
+        @if (Model.VehicleType != null)
+        {
+            <p><b>Тип транспорта:</b> @Model.VehicleType.Name</p>
+        }
+
+        @if (Model.AssignedDriver != null)
+        {
+            <p><b>Водитель:</b> @Model.AssignedDriver.User.FirstName @Model.AssignedDriver.User.LastName</p>
+            <p><b>Лицензия:</b> @Model.AssignedDriver.LicenseNumber</p>
+            <p><b>Опыт:</b> @Model.AssignedDriver.ExperienceYears лет</p>
+        }
+
+        @if (Model.AssignedDriver?.Vehicle != null)
+        {
+            <p><b>Автомобиль:</b> @Model.AssignedDriver.Vehicle.Model (@Model.AssignedDriver.Vehicle.PlateNumber)</p>
+        }
+
+        @if (Model.Payments != null && Model.Payments.Any())
+        {
+            <p><b>Оплаты:</b></p>
+            <ul>
+                @foreach (var p in Model.Payments)
+                {
+                    <li>@p.Method — @p.Amount ₽ (@p.Status) @if(p.PaidAt.HasValue){
+                    <span>дата: @p.PaidAt.Value.ToLocalTime().ToString("dd.MM.yyyy")</span>
+                }
+    </li>
+            }
+        </ul>
+                }
+
+        <p><b>Старт:</b> @Model.StartPoint.City, @Model.StartPoint.Street</p>
+        <p><b>Финиш:</b> @Model.EndPoint.City, @Model.EndPoint.Street</p>
+
+    </div>
+
+    <div class="map-block">
+        <h3>Маршрут</h3>
+        <div id="map" style="height: 500px; border-radius: 10px;"></div>
+    </div>
+
+</div>
+
+@section Styles {
+    <style>
+        body {
+            background: #0a1a2f;
+            color: #fff;
+            font-family: "Segoe UI", sans-serif;
+            padding: 20px; /* Отступ от краёв страницы */
+        }
+
+        .order-details {
+            display: grid;
+            grid-template-columns: 1fr 2fr;
+            gap: 25px;
+            margin-top: 20px;
+        }
+
+        .order-info {
+            background: #112240;
+            padding: 25px; /* Больше внутреннего отступа */
+            border-radius: 10px;
+            border-left: 4px solid #00bfff;
+        }
+
+            .order-info h3,
+            .map-block h3 {
+                color: #00bfff;
+                margin-bottom: 15px;
+            }
+
+        .map-block {
+            background: #112240;
+            padding: 10px;
+            border-radius: 10px;
+            border: 3px solid #112240;
+        }
+
+        #map {
+            border-radius: 10px;
+        }
+
+        ul {
+            padding-left: 20px;
+        }
+
+        li {
+            margin-bottom: 5px;
+        }
+    </style>
+}
+
+@section Scripts {
+    <script src="https://api-maps.yandex.ru/2.1/?apikey=f4ae4b57-7081-4d6b-9d78-86c8de25269e&lang=ru_RU"></script>
+    <script>
+        let map;
+
+        ymaps.ready(init);
+
+        function init() {
+            map = new ymaps.Map("map", {
+                center: [55.75, 37.61],
+                zoom: 5,
+                controls: ['zoomControl', 'fullscreenControl']
+            });
+
+            fetch(`/Order/GetRoute?id=@Model.Id`)
+                .then(r => r.json())
+                .then(data => {
+                    let start = [data.start.lat, data.start.lng];
+                    let end = [data.end.lat, data.end.lng];
+
+                    map.geoObjects.add(new ymaps.Placemark(start, {
+                        balloonContent: data.start.name
+                    }, { preset: "islands#greenDotIcon" }));
+
+                    map.geoObjects.add(new ymaps.Placemark(end, {
+                        balloonContent: data.end.name
+                    }, { preset: "islands#redDotIcon" }));
+
+                    ymaps.route([start, end]).then(route => {
+                        route.getPaths().options.set({
+                            strokeColor: "#00bfff",
+                            strokeWidth: 5,
+                            opacity: 0.8
+                        });
+
+                        map.geoObjects.add(route);
+                        map.setBounds(route.getBounds(), { checkZoomRange: true });
+                    });
+                });
+        }
+    </script>
+}

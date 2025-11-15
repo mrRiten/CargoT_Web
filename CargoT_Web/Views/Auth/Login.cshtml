@@ -1,0 +1,104 @@
+﻿@model CargoT_Web.Models.LoginRequest
+
+@{
+    ViewData["Title"] = "Вход";
+    Layout = "_Layout";
+}
+
+<div class="login-container">
+    <h2>Вход</h2>
+    <form asp-action="Login" method="post">
+        <div class="form-group">
+            <label asp-for="Email"></label>
+            <input asp-for="Email" type="email" placeholder="Введите email" required />
+            <span asp-validation-for="Email" class="text-error"></span>
+        </div>
+
+        <div class="form-group">
+            <label asp-for="Password"></label>
+            <input asp-for="Password" type="password" placeholder="Введите пароль" required />
+            <span asp-validation-for="Password" class="text-error"></span>
+        </div>
+
+        <button type="submit" class="btn-submit">Войти</button>
+    </form>
+</div>
+
+@section Styles {
+    <style>
+        body {
+            background-color: #0a1a2f;
+            color: #ffffff;
+            font-family: "Segoe UI", sans-serif;
+        }
+
+        .login-container {
+            max-width: 400px;
+            margin: 50px auto;
+            padding: 30px;
+            background-color: #112240;
+            border-radius: 10px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.5);
+        }
+
+        h2 {
+            text-align: center;
+            color: #00bfff;
+            margin-bottom: 20px;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        label {
+            margin-bottom: 5px;
+            font-weight: 500;
+            color: #00bfff;
+        }
+
+        input {
+            padding: 10px;
+            border-radius: 5px;
+            border: 1px solid #00bfff;
+            background-color: #0a1a2f;
+            color: #ffffff;
+            font-size: 14px;
+        }
+
+            input:focus {
+                outline: none;
+                border-color: #1e90ff;
+                box-shadow: 0 0 5px #1e90ff;
+            }
+
+        .text-error {
+            color: #ff4d4d;
+            font-size: 12px;
+            margin-top: 3px;
+        }
+
+        .btn-submit {
+            width: 100%;
+            padding: 12px;
+            background-color: #00bfff;
+            color: #0a1a2f;
+            border: none;
+            border-radius: 5px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+
+            .btn-submit:hover {
+                background-color: #1e90ff;
+            }
+    </style>
+}
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

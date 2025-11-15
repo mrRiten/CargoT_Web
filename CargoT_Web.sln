@@ -1,0 +1,31 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.9.34728.123
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "CargoT_Web", "CargoT_Web\CargoT_Web.csproj", "{063BE3BE-5681-48C6-8718-67D95A5FD0D6}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "CargoT_UnitTest", "CargoT_UnitTest\CargoT_UnitTest.csproj", "{71929BC6-3B9C-412E-9412-ABA87622AD88}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{063BE3BE-5681-48C6-8718-67D95A5FD0D6}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{063BE3BE-5681-48C6-8718-67D95A5FD0D6}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{063BE3BE-5681-48C6-8718-67D95A5FD0D6}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{063BE3BE-5681-48C6-8718-67D95A5FD0D6}.Release|Any CPU.Build.0 = Release|Any CPU
+		{71929BC6-3B9C-412E-9412-ABA87622AD88}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{71929BC6-3B9C-412E-9412-ABA87622AD88}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{71929BC6-3B9C-412E-9412-ABA87622AD88}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{71929BC6-3B9C-412E-9412-ABA87622AD88}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ExtensibilityGlobals) = postSolution
+		SolutionGuid = {AE545FE3-FF68-4FD3-B8FF-F66C693AD0C2}
+	EndGlobalSection
+EndGlobal
